@@ -14,6 +14,7 @@ import com.kai.ketintang.datastructure.MLLKeretaJadwal;
 import com.kai.ketintang.datastructure.MLLPemesanan;
 import com.kai.ketintang.model.JadwalNode;
 import com.kai.ketintang.model.KeretaNode;
+import com.kai.ketintang.model.PesananNode;
 import com.kai.ketintang.model.UserNode;
 
 /**
@@ -23,12 +24,16 @@ import com.kai.ketintang.model.UserNode;
 public class DataLoader {
     // I.S. Objek graph, mllKereta, bst, dan mllPesan sudah diinstansiasi (kosong).
     // F.S. Seluruh data dari 4 file CSV di folder data/ serta akun awal dimuat ke struktur data.
+    // I.S. Objek graph, mllKereta, bst, dan mllPesan sudah diinstansiasi (kosong).
+    // F.S. Seluruh data master (4 CSV) dan data dummy (3 CSV) dari folder data/ dimuat ke struktur data.
     public void loadAllData(GraphStasiun graph, MLLKeretaJadwal mllKereta,
                             BSTJadwal bst, MLLPemesanan mllPesan) {
         loadStasiun("data/stasiun.csv", graph);
         loadJalur("data/jalur_rel.csv", graph);
         loadKeretaDanJadwal("data/kereta.csv", "data/jadwal.csv", mllKereta, bst);
-        loadDummyUsers(mllPesan);
+        loadUsers("data/users.csv", mllPesan);
+        loadPesanan("data/pesanan.csv", mllKereta, mllPesan);
+        loadPenumpang("data/penumpang.csv", mllPesan);
     }
 
     // I.S. File CSV stasiun tersedia di path, objek graph terdefinisi.
@@ -94,11 +99,10 @@ public class DataLoader {
     //      child MLL-00 (insertLast) sekaligus diindeks ke BST berdasarkan jam keberangkatan.
     public void loadKeretaDanJadwal(String pathK, String pathJ,
                                     MLLKeretaJadwal mllKereta, BSTJadwal bst) {
-        // 1. Muat Parent Kereta (MLL-00)
         BufferedReader brK = null;
         try {
             brK = new BufferedReader(new FileReader(pathK));
-            String line = brK.readLine(); // Lewati header
+            String line = brK.readLine();
             if (line != null) {
                 line = brK.readLine();
             }
@@ -119,11 +123,10 @@ public class DataLoader {
             tutupReader(brK);
         }
 
-        // 2. Muat Child Jadwal (MLL-00) dan Insert ke BST
         BufferedReader brJ = null;
         try {
             brJ = new BufferedReader(new FileReader(pathJ));
-            String line = brJ.readLine(); // Lewati header
+            String line = brJ.readLine();
             if (line != null) {
                 line = brJ.readLine();
             }
@@ -159,12 +162,145 @@ public class DataLoader {
         }
     }
 
-    // I.S. Objek mllPesan terdefinisi.
-    // F.S. Memuat akun dummy awal ke MLL-02 untuk memudahkan pengujian login.
-    public void loadDummyUsers(MLLPemesanan mllPesan) {
-        mllPesan.insertFirstUser(new UserNode("USR-001", "doni", "12345", "Aidil Fitrah Romadhoni"));
-        mllPesan.insertFirstUser(new UserNode("USR-002", "daffa", "12345", "Daffa Rendra Anggara"));
-        mllPesan.insertFirstUser(new UserNode("USR-003", "alvin", "12345", "Muhammad Nusyaa Alfindy"));
+    // I.S. File CSV users tersedia di path, objek mllPesan terdefinisi.
+    // F.S. Seluruh akun user dari CSV dimasukkan ke parent list MLL-02 via insertFirstUser.
+    public void loadUsers(String path, MLLPemesanan mllPesan) {
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader(path));
+            String line = br.readLine(); // Lewati header
+            if (line != null) {
+                line = br.readLine();
+            }
+            while (line != null) {
+                String trimmed = line.trim();
+                if (!trimmed.isEmpty()) {
+                    String[] cols = trimmed.split(",");
+                    if (cols.length >= 4) {
+                        UserNode u = new UserNode(
+                                cols[0].trim(),
+                                cols[1].trim(),
+                                cols[2].trim(),
+                                cols[3].trim()
+                        );
+                        mllPesan.insertFirstUser(u);
+                    }
+                }
+                line = br.readLine();
+            }
+        } catch (IOException e) {
+            System.out.println("Gagal membaca file users (" + path + "): " + e.getMessage());
+        } finally {
+            tutupReader(br);
+        }
+    }
+
+    // I.S. File CSV pesanan tersedia di path; data jadwal di mllKereta dan user di mllPesan sudah dimuat.
+    // F.S. Seluruh transaksi dummy dimasukkan ke relation list MLL-02 (insertLastPesanan) dan
+    //      stokTiket pada jadwal terkait dikurangi sesuai jumlahTiket.
+    public void loadPesanan(String path, MLLKeretaJadwal mllKereta, MLLPemesanan mllPesan) {
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader(path));
+            String line = br.readLine(); // Lewati header
+            if (line != null) {
+                line = br.readLine();
+            }
+            while (line != null) {
+                String trimmed = line.trim();
+                if (!trimmed.isEmpty()) {
+                    String[] cols = trimmed.split(",");
+                    if (cols.length >= 11) {
+                        String kodeBooking = cols[0].trim();
+                        String idUser = cols[1].trim();
+                        String idJadwal = cols[2].trim();
+                        String tglBerangkat = cols[3].trim();
+                        String stasiunNaik = cols[4].trim();
+                        String stasiunTurun = cols[5].trim();
+                        int jumlahTiket = Integer.parseInt(cols[6].trim());
+                        int totalHarga = Integer.parseInt(cols[7].trim());
+                        int uangDibayar = Integer.parseInt(cols[8].trim());
+                        int kembalian = Integer.parseInt(cols[9].trim());
+                        String statusBayar = cols[10].trim();
+
+                        UserNode user = cariUserById(mllPesan, idUser);
+                        JadwalNode jadwal = mllKereta.cariJadwal(idJadwal);
+
+                        if (user != null && jadwal != null) {
+                            PesananNode p = new PesananNode(
+                                    kodeBooking, user, jadwal, tglBerangkat,
+                                    stasiunNaik, stasiunTurun, jumlahTiket, totalHarga
+                            );
+                            p.uangDibayar = uangDibayar;
+                            p.kembalian = kembalian;
+                            p.statusBayar = statusBayar;
+
+                            mllPesan.insertLastPesanan(p);
+
+                            // Sinkronkan pengurangan stok pada jadwal terkait
+                            if (jadwal.stokTiket >= jumlahTiket) {
+                                jadwal.stokTiket = jadwal.stokTiket - jumlahTiket;
+                            }
+                        }
+                    }
+                }
+                line = br.readLine();
+            }
+        } catch (IOException | NumberFormatException e) {
+            System.out.println("Gagal membaca file pesanan (" + path + "): " + e.getMessage());
+        } finally {
+            tutupReader(br);
+        }
+    }
+
+    // I.S. File CSV penumpang tersedia di path; data pesanan di mllPesan sudah dimuat.
+    // F.S. Seluruh data penumpang ditambahkan ke linked list firstPenumpang pada PesananNode terkait.
+    public void loadPenumpang(String path, MLLPemesanan mllPesan) {
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader(path));
+            String line = br.readLine(); // Lewati header
+            if (line != null) {
+                line = br.readLine();
+            }
+            while (line != null) {
+                String trimmed = line.trim();
+                if (!trimmed.isEmpty()) {
+                    String[] cols = trimmed.split(",");
+                    if (cols.length >= 4) {
+                        String kodeBooking = cols[0].trim();
+                        String nama = cols[1].trim();
+                        String nik = cols[2].trim();
+                        String noTelp = cols[3].trim();
+
+                        PesananNode pesanan = mllPesan.cariPesanan(kodeBooking);
+                        if (pesanan != null) {
+                            pesanan.tambahPenumpang(nama, nik, noTelp);
+                        }
+                    }
+                }
+                line = br.readLine();
+            }
+        } catch (IOException e) {
+            System.out.println("Gagal membaca file penumpang (" + path + "): " + e.getMessage());
+        } finally {
+            tutupReader(br);
+        }
+    }
+
+    // I.S. Objek mllPesan dan idUser terdefinisi.
+    // F.S. Mengembalikan pointer UserNode dengan idUser yang cocok, atau null jika tidak ditemukan.
+    private UserNode cariUserById(MLLPemesanan mllPesan, String idUser) {
+        UserNode curr = mllPesan.firstUser;
+        UserNode hasil = null;
+        while (curr != null && hasil == null) {
+            if (curr.idUser.equalsIgnoreCase(idUser)) {
+                hasil = curr;
+            } else {
+                curr = curr.next;
+            }
+        }
+        return hasil;
     }
 
     // I.S. String jamStr berformat "HH:MM".
