@@ -1,6 +1,6 @@
-Tubes StrukDat - Kelompok 4 kurang 1
+# Tubes StrukDat - Kelompok 4 kurang 1
 
-APLIKASI SIMULASI JADWAL DAN PEMESANAN TIKET KERETA API (KAI) JAWA TIMUR
+## APLIKASI SIMULASI JADWAL DAN PEMESANAN TIKET KERETA API (KAI) JAWA TIMUR
 
 Universitas: Telkom University Surabaya
 Program Studi: S1 Rekayasa Perangkat Lunak
