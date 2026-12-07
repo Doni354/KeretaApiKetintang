@@ -20,7 +20,7 @@ import com.kai.ketintang.model.UserNode;
  *
  * @author Doni354
  */
-public class loader {
+public class DataLoader {
     // I.S. Objek graph, mllKereta, bst, dan mllPesan sudah diinstansiasi (kosong).
     // F.S. Seluruh data dari 4 file CSV di folder data/ serta akun awal dimuat ke struktur data.
     public void loadAllData(GraphStasiun graph, MLLKeretaJadwal mllKereta,
