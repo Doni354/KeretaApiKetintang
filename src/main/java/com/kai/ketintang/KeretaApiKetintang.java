@@ -6,11 +6,14 @@ package com.kai.ketintang;
 
 import java.time.LocalDate;
 import java.util.Scanner;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 import com.kai.ketintang.datastructure.BSTJadwal;
 import com.kai.ketintang.datastructure.GraphStasiun;
 import com.kai.ketintang.datastructure.MLLKeretaJadwal;
 import com.kai.ketintang.datastructure.MLLPemesanan;
+import com.kai.ketintang.gui.LoginFrame;
 import com.kai.ketintang.loader.DataLoader;
 import com.kai.ketintang.model.BSTNode;
 import com.kai.ketintang.model.JadwalNode;
@@ -57,11 +60,38 @@ public class KeretaApiKetintang {
                 + " | Tinggi BST: " + bstJadwal.getHeight()
                 + " | User: " + mllPesan.hitungTotalUser());
 
-        // 4. Jalankan mode CLI Tester (nanti saat GUI siap, diganti ke new LoginFrame(...).setVisible(true))
-        Scanner sc = new Scanner(System.in);
-        jalankanModeCLI(sc, graph, mllKereta, bstJadwal, mllPesan,
-                authService, scheduleService, bookingService, statistikService);
-        sc.close();
+        // 4. Jalankan mode GUI (default) atau mode CLI jika dijalankan dengan argumen --cli
+        boolean modeCLI = false;
+        if (args != null) {
+            int i = 0;
+            while (i < args.length && !modeCLI) {
+                if ("--cli".equalsIgnoreCase(args[i])) {
+                    modeCLI = true;
+                } else {
+                    i++;
+                }
+            }
+        }
+
+        if (modeCLI) {
+            Scanner sc = new Scanner(System.in);
+            jalankanModeCLI(sc, graph, mllKereta, bstJadwal, mllPesan,
+                    authService, scheduleService, bookingService, statistikService);
+            sc.close();
+        } else {
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+                } catch (Exception ignored) {
+                    // Gunakan Look & Feel default jika gagal
+                }
+                LoginFrame loginFrame = new LoginFrame(
+                        graph, mllKereta, bstJadwal, mllPesan,
+                        authService, scheduleService, bookingService, statistikService
+                );
+                loginFrame.setVisible(true);
+            });
+        }
     }
 
     // I.S. Seluruh ADT, service, dan Scanner terdefinisi.
