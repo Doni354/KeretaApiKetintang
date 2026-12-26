@@ -180,10 +180,10 @@ public class MyTicketsPanel extends BaseKaiPanel {
         ETicketDialog dialog = new ETicketDialog(
             this, p,
             "E-Ticket Detail Elektronik",
-            "E-TICKET RESMI KKK JAWA TIMUR",
+            "E-TICKET RESMI KAI JAWA TIMUR",
             "Jam Berangkat", jamBerangkat,
-            "KKK000", "Tutup",
-            490, 500
+            "Tutup",
+            500, 440
         );
         dialog.setVisible(true);
     }
