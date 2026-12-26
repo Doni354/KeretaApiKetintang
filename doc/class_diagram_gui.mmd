@@ -1,0 +1,179 @@
+classDiagram
+    direction LR
+
+    namespace Entry_dan_Frames {
+        class KeretaApiKetintang {
+            <<Entry Point>>
+            +main(args) void
+        }
+
+        class LoginFrame {
+            <<JFrame / View>>
+            -AuthService authService
+            -MLLPemesanan mllPesan
+            -switchMode(mode) void
+            -prosesLogin() void
+            -prosesRegister() void
+        }
+
+        class MainDashboardFrame {
+            <<JFrame / Orchestrator>>
+            -UserNode currentUser
+            -String tanggalSimulasi
+            -CardLayout cardLayout
+            -Map~String, BaseKaiPanel~ panelMap
+            -SidebarPanel sidebarPanel
+            -HeroBannerPanel heroBanner
+            -tampilkanHalaman(cardKey) void
+            -sinkronkanSemuaData() void
+            -tampilkanDialogGantiTanggal() void
+            -prosesLogout() void
+        }
+    }
+
+    namespace Presentation_Components {
+        class BaseKaiPanel {
+            <<abstract / Base View>>
+            +refreshData()* void
+            #createTitleBlock(...) JPanel
+            #createCleanScrollPane(...) JScrollPane
+        }
+
+        class SidebarPanel {
+            <<UI Component>>
+            +setActiveMenu(cardKey) void
+            +setBadgeCount(cardKey, count) void
+            +setTanggalSimulasi(tgl) void
+        }
+
+        class HeroBannerPanel {
+            <<UI Component>>
+            +setContext(title, subtitle) void
+        }
+
+        class ETicketDialog {
+            <<Modal Dialog>>
+            +ETicketDialog(parent, pesanan, ...)
+        }
+
+        class UIComponents {
+            <<gui.component: 11 kelas>>
+            +KaiTheme
+            +KaiButton
+            +KaiTable
+            +KpiCardPanel
+            +BarChartPanel
+            +RoundedCardPanel
+            +AccentCardPanel
+            +StepIndicatorBar
+        }
+    }
+
+    namespace Presentation_Feature_Panels {
+        class HomePanel {
+            <<View>>
+            +refreshData() void
+            +setTanggalSimulasi(tgl) void
+        }
+
+        class SearchSchedulePanel {
+            <<View / Step 1>>
+            +refreshData() void
+            +setTipeLayanan(tipe) void
+            +setTanggalDefault(tgl) void
+        }
+
+        class PassengerFormPanel {
+            <<View / Step 2>>
+            +refreshData() void
+            +loadSelection(...) void
+        }
+
+        class ReviewPaymentPanel {
+            <<View / Step 3>>
+            +refreshData() void
+            +loadPesanan(...) void
+        }
+
+        class AllSchedulePanel {
+            <<View>>
+            +refreshData() void
+        }
+
+        class CartPanel {
+            <<View>>
+            +refreshData() void
+            +setOnDataChanged(cb) void
+        }
+
+        class MyTicketsPanel {
+            <<View>>
+            +refreshData() void
+            +setTanggalHariIni(tgl) void
+        }
+
+        class HistoryPanel {
+            <<View>>
+            +refreshData() void
+        }
+
+        class StatistikPanel {
+            <<View>>
+            +refreshData() void
+        }
+    }
+
+    namespace Application_Layer {
+        class AuthService {
+            <<Service>>
+        }
+        class ScheduleService {
+            <<Service>>
+        }
+        class BookingService {
+            <<Service>>
+        }
+        class StatistikService {
+            <<Service>>
+        }
+    }
+
+    %% Bootstrap & Frame Navigation
+    KeretaApiKetintang ..> LoginFrame : launches GUI
+    LoginFrame ..> MainDashboardFrame : login valid
+    MainDashboardFrame ..> LoginFrame : logout
+
+    %% Composition di MainDashboardFrame
+    MainDashboardFrame "1" *-- "1" SidebarPanel
+    MainDashboardFrame "1" *-- "1" HeroBannerPanel
+    MainDashboardFrame "1" o-- "9" BaseKaiPanel : CardLayout + panelMap
+
+    %% Inheritance Polimorfik
+    BaseKaiPanel <|-- HomePanel
+    BaseKaiPanel <|-- SearchSchedulePanel
+    BaseKaiPanel <|-- PassengerFormPanel
+    BaseKaiPanel <|-- ReviewPaymentPanel
+    BaseKaiPanel <|-- AllSchedulePanel
+    BaseKaiPanel <|-- CartPanel
+    BaseKaiPanel <|-- MyTicketsPanel
+    BaseKaiPanel <|-- HistoryPanel
+    BaseKaiPanel <|-- StatistikPanel
+
+    %% Alur Booking Wizard & Modal
+    HomePanel ..> SearchSchedulePanel : pilih layanan
+    SearchSchedulePanel ..> PassengerFormPanel : pilih jadwal
+    PassengerFormPanel ..> ReviewPaymentPanel : buatPesanan()
+    ReviewPaymentPanel ..> ETicketDialog : E-Ticket
+    MyTicketsPanel ..> ETicketDialog : E-Ticket
+    BaseKaiPanel ..> UIComponents : styling & widget
+
+    %% Layered Architecture: Presentation -> Application Layer
+    LoginFrame ..> AuthService : login & register
+    SearchSchedulePanel ..> ScheduleService : cari jadwal
+    AllSchedulePanel ..> ScheduleService : getSemuaJadwal()
+    PassengerFormPanel ..> BookingService : buatPesanan()
+    ReviewPaymentPanel ..> BookingService : bayar / cancel
+    CartPanel ..> BookingService : getBelumBayar / bayar / cancel
+    MyTicketsPanel ..> BookingService : getTiketAktif()
+    HistoryPanel ..> BookingService : getRiwayatTiket()
+    StatistikPanel ..> StatistikService : agregasi statistik
