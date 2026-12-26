@@ -1,0 +1,70 @@
+flowchart LR
+    subgraph InitAuth["1. Inisialisasi & Autentikasi"]
+        direction TB
+        Start([Start Program<br/>KeretaApiKetintang]) --> Load["DataLoader.loadAllData()<br/>Muat 7 CSV (4 Master + 3 Dummy)<br/>Graph + MLL-00 + BST + MLL-02"]
+        Load --> Login["LoginFrame<br/>Masuk / Daftar Akun"]
+        Login -->|Daftar Baru| Reg["AuthService.register()<br/>InsertFirst ke MLL-02"]
+        Reg --> Login
+        Login -->|Gagal| Login
+    end
+
+    Login -->|Login Valid| Dash
+
+    subgraph Dashboard["2. MainDashboardFrame (Sidebar 7 Menu + Utilitas)"]
+        direction TB
+        Dash["Dashboard Utama<br/>Sidebar + HeroBanner"]
+        Dash -->|Atur Tanggal| SimTgl["Dialog Simulasi Tanggal<br/>(Uji Filter Tiket H+1)"]
+        SimTgl --> Dash
+        Dash -->|Menu 1 / Default| Home["1. Beranda (HomePanel)<br/>4 KPI + 2 Kartu Layanan<br/>(Lokal Jatim / Antarkota)"]
+        Dash -->|Menu 3| AllSched["3. Semua Jadwal<br/>BST In-Order + getMin/getMax/count"]
+        Dash -->|Menu 5| MyTickets["5. Tiket Saya (MyTicketsPanel)<br/>LUNAS & Tgl >= Simulasi<br/>Filter + Modal E-Ticket"]
+        Dash -->|Menu 6| History["6. Riwayat (HistoryPanel)<br/>Semua Transaksi LUNAS"]
+        Dash -->|Menu 7| Stat["7. Statistik (StatistikPanel)<br/>Kereta Terpadat & Tujuan Populer<br/>4 KPI + 2 Bar Chart + Tabel"]
+    end
+
+    Dash -->|Logout| Login
+    Home -->|Klik Kartu Layanan| Search
+    Dash -->|Menu 2| Search
+    Dash -->|Menu 4| Cart
+
+    subgraph Booking["3. Alur Pemesanan 3 Langkah (Booking Wizard)"]
+        direction TB
+        Search["Step 1: SearchSchedulePanel<br/>Pilih Tipe, Asal, Tujuan, Tgl, Jml"] --> Results["Hasil Jadwal (BST In-Order + Graph)<br/>Jam, Durasi, Jarak, Harga, Stok"]
+        Results -->|Stok Habis| Results
+        Results -->|Pilih Jadwal Tersedia| Pax["Step 2: PassengerFormPanel<br/>Input Nama, NIK, No. Telp (N Orang)"]
+        Pax -->|Kembali| Search
+        Pax -->|"Validasi OK: buatPesanan()"| Review["Step 3: ReviewPaymentPanel<br/>Stok Ditahan (-N) | MLL-02 BELUM_BAYAR"]
+        Review --> AksiRev{"Aksi di Review?"}
+        AksiRev -->|Cancel Booking| CancelRev["cancelBooking(): Stok +N<br/>Hapus Node MLL-02"]
+        CancelRev --> Search
+        AksiRev -->|Bayar Sekarang| BayarRev["Input Nominal Uang<br/>prosesBayar()"]
+        BayarRev --> CekRev{"Uang >= Total?"}
+        CekRev -->|Kurang| BayarRev
+        CekRev -->|Cukup| LunasRev["Hitung Kembalian & Status LUNAS<br/>Tampil Modal ETicketDialog"]
+    end
+
+    LunasRev --> MyTickets
+    AksiRev -->|Bayar Nanti| Cart
+
+    subgraph Keranjang["4. Keranjang Booking (CartPanel)"]
+        direction TB
+        Cart["4. Keranjang (CartPanel)<br/>getPesananBelumBayar()<br/>Daftar Status BELUM_BAYAR"] --> AksiCart{"Aksi di Keranjang?"}
+        AksiCart -->|Cancel Booking| CancelCart["cancelBooking(): Stok +N<br/>Hapus Node MLL-02"]
+        CancelCart --> Cart
+        AksiCart -->|Bayar Sekarang| BayarCart["Dialog Nominal Uang<br/>prosesBayar()"]
+        BayarCart --> CekCart{"Uang >= Total?"}
+        CekCart -->|Kurang| Cart
+        CekCart -->|Cukup| LunasCart["Status -> LUNAS<br/>E-Ticket Masuk Tiket Saya"]
+        LunasCart --> Cart
+    end
+
+    style Start fill:#EDE9FE,stroke:#7C3AED,color:#1E1B4B
+    style Load fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    style Login fill:#F3E8FF,stroke:#7C3AED,color:#1E1B4B
+    style Dash fill:#E0E7FF,stroke:#4338CA,color:#1E1B4B
+    style AksiRev fill:#FEF3C7,stroke:#D97706,color:#78350F
+    style AksiCart fill:#FEF3C7,stroke:#D97706,color:#78350F
+    style CekRev fill:#FEF3C7,stroke:#D97706,color:#78350F
+    style CekCart fill:#FEF3C7,stroke:#D97706,color:#78350F
+    style LunasRev fill:#D1FAE5,stroke:#059669,color:#064E3B
+    style LunasCart fill:#D1FAE5,stroke:#059669,color:#064E3B

@@ -1,0 +1,258 @@
+classDiagram
+    direction LR
+
+    namespace Infrastructure_Layer {
+        class KeretaApiKetintang {
+            <<Entry Point>>
+            +main(args) void
+            +jalankanModeCLI(...) void
+        }
+
+        class DemoADTTest {
+            <<ADT Demo Runner>>
+            +main(args) void
+        }
+
+        class DataLoader {
+            <<CSV Loader>>
+            +loadAllData(...) void
+            +loadStasiun(path, graph) void
+            +loadJalur(path, graph) void
+            +loadKeretaDanJadwal(...) void
+            +loadUsers(path, mllPesan) void
+            +loadPesanan(...) void
+            +loadPenumpang(path, mllPesan) void
+            +konversiJamKeMenit(jam) int
+        }
+    }
+
+    namespace Application_Layer {
+        class AuthService {
+            <<Service>>
+            +login(mll, user, pass) UserNode
+            +register(mll, user, pass, nama) boolean
+        }
+
+        class ScheduleService {
+            <<Service>>
+            +getSemuaJadwal(bst) JadwalNode[]
+            +cariJadwalByRute(...) JadwalNode[]
+            +hitungDetailPerjalanan(...) int[]
+            +isStokTersedia(jadwal, jml) boolean
+            +formatDurasi(menit) String
+            +getStasiunByTipe(...) StasiunNode[]
+        }
+
+        class BookingService {
+            <<Service>>
+            +buatPesanan(...) PesananNode
+            +validasiDataPenumpang(data) boolean
+            +cancelBooking(mll, kode) boolean
+            +prosesBayar(mll, kode, uang) int
+            +getPesananBelumBayar(mll, u) PesananNode[]
+            +getTiketAktif(...) PesananNode[]
+            +getRiwayatTiket(mll, u) PesananNode[]
+        }
+
+        class StatistikService {
+            <<Service>>
+            +keretaJadwalTerbanyak(mll) KeretaNode
+            +tujuanTerpopuler(mll) String
+            +getRankingTujuan(mll, g) String[][]
+        }
+    }
+
+    namespace Domain_ADT_Layer {
+        class GraphStasiun {
+            <<Graph ADT>>
+            +StasiunNode firstStasiun
+            +cariStasiun(kode) StasiunNode
+            +tambahStasiun(kode, nama, kota) void
+            +cariEdge(asal, tujuan) EdgeNode
+            +tambahJalur(asal, tujuan, km, mnt) void
+            +hitungEstimasiRute(rute, a, t) int[]
+            +hitungJumlahStasiun() int
+            +getSemuaStasiun() StasiunNode[]
+            +tampilkanGraph() void
+        }
+
+        class MLLKeretaJadwal {
+            <<MLL-00 ADT>>
+            +KeretaNode firstKereta
+            +insertFirstKereta(k) void
+            +insertLastJadwal(kode, j) boolean
+            +cariKereta(kode) KeretaNode
+            +cariJadwal(id) JadwalNode
+            +cekRelasi(kode, id) boolean
+            +hapusKereta(kode) boolean
+            +hapusJadwal(id) boolean
+            +hitungJadwalPerKereta(kode) int
+            +hitungParentDariJadwal(id) int
+            +tampilkanSemuaParentDanChild() void
+            +tampilkanSemuaChildDanParent() void
+        }
+
+        class BSTJadwal {
+            <<BST ADT>>
+            +BSTNode root
+            +insertNode(jadwal) void
+            +searchNode(jam, id) BSTNode
+            +deleteNode(jam, id) void
+            +getMin() BSTNode
+            +getMax() BSTNode
+            +getHeight() int
+            +countNodes() int
+            +inOrderAll() JadwalNode[]
+            +inOrderFilterRute(...) JadwalNode[]
+            +preOrder() JadwalNode[]
+            +postOrder() JadwalNode[]
+        }
+
+        class MLLPemesanan {
+            <<MLL-02 ADT>>
+            +UserNode firstUser
+            +PesananNode firstPesanan
+            +insertFirstUser(u) boolean
+            +cariUserByUsername(u) UserNode
+            +cariUser(u, p) UserNode
+            +insertLastPesanan(p) void
+            +cariPesanan(kode) PesananNode
+            +hapusPesanan(kode) boolean
+            +hapusUser(idUser) boolean
+            +hapusRelasiByJadwal(id) void
+            +cekRelasi(u, j) boolean
+            +hitungPesananUser(u) int
+            +hitungRelasiDariJadwal(id) int
+            +hitungTotalUser() int
+            +hitungTotalPesanan() int
+            +getPesananByUser(u) PesananNode[]
+            +getSemuaPesanan() PesananNode[]
+            +tampilkanSemuaParentDanChild() void
+            +tampilkanSemuaChildDanParent() void
+        }
+    }
+
+    namespace Domain_Model_Nodes {
+        class StasiunNode {
+            <<Vertex / Graph>>
+            +String kodeStasiun
+            +String namaStasiun
+            +String kota
+            +EdgeNode firstEdge
+            +StasiunNode next
+        }
+
+        class EdgeNode {
+            <<Edge / Graph>>
+            +StasiunNode tujuan
+            +double jarakKm
+            +int estimasiMenit
+            +EdgeNode next
+        }
+
+        class KeretaNode {
+            <<Parent / MLL-00>>
+            +String kodeKereta
+            +String namaKereta
+            +String tipeKereta
+            +JadwalNode firstJadwal
+            +KeretaNode next
+        }
+
+        class JadwalNode {
+            <<Child / Shared>>
+            +String idJadwal
+            +KeretaNode parentKereta
+            +String[] ruteStasiun
+            +int jamBerangkatMenit
+            +int hargaTiket
+            +int stokTiket
+            +JadwalNode next
+            +formatMenitKeJam(mnt) String
+        }
+
+        class BSTNode {
+            <<BST Node>>
+            +int keyJamMenit
+            +JadwalNode dataJadwal
+            +BSTNode left
+            +BSTNode right
+        }
+
+        class UserNode {
+            <<Parent / MLL-02>>
+            +String idUser
+            +String username
+            +String password
+            +String namaLengkap
+            +UserNode next
+        }
+
+        class PesananNode {
+            <<Relation / MLL-02>>
+            +String kodeBooking
+            +UserNode user
+            +JadwalNode jadwal
+            +String tanggalBerangkat
+            +String stasiunNaik
+            +String stasiunTurun
+            +int jumlahTiket
+            +PenumpangNode firstPenumpang
+            +int totalHarga
+            +int uangDibayar
+            +int kembalian
+            +String statusBayar
+            +PesananNode next
+            +tambahPenumpang(n, nik, hp) void
+        }
+
+        class PenumpangNode {
+            <<Sub-List / MLL-02>>
+            +String namaPenumpang
+            +String nik
+            +String noTelp
+            +PenumpangNode next
+        }
+    }
+
+    %% Infrastructure -> Services & ADT
+    KeretaApiKetintang ..> DataLoader : muat 7 CSV
+    KeretaApiKetintang ..> AuthService : inject
+    KeretaApiKetintang ..> ScheduleService : inject
+    KeretaApiKetintang ..> BookingService : inject
+    KeretaApiKetintang ..> StatistikService : inject
+    DemoADTTest ..> GraphStasiun : uji
+    DemoADTTest ..> MLLKeretaJadwal : uji
+    DemoADTTest ..> BSTJadwal : uji
+    DemoADTTest ..> MLLPemesanan : uji
+
+    DataLoader ..> GraphStasiun : populate
+    DataLoader ..> MLLKeretaJadwal : populate
+    DataLoader ..> BSTJadwal : indeks
+    DataLoader ..> MLLPemesanan : populate
+
+    %% Application Services -> Domain ADT
+    AuthService ..> MLLPemesanan : auth
+    ScheduleService ..> BSTJadwal : traversal
+    ScheduleService ..> GraphStasiun : estimasi rute
+    ScheduleService ..> MLLKeretaJadwal : filter stasiun
+    BookingService ..> MLLPemesanan : transaksi & stok
+    StatistikService ..> MLLKeretaJadwal : kereta terpadat
+    StatistikService ..> MLLPemesanan : agregasi tujuan
+    StatistikService ..> GraphStasiun : nama stasiun
+
+    %% Domain ADT -> Model Nodes
+    GraphStasiun "1" *-- "0..*" StasiunNode : vertex list
+    StasiunNode "1" *-- "0..*" EdgeNode : adjacency list
+    EdgeNode --> "1" StasiunNode : tujuan
+
+    MLLKeretaJadwal "1" *-- "0..*" KeretaNode : parent list
+    KeretaNode "1" *-- "0..*" JadwalNode : child list
+    BSTJadwal "1" *-- "0..1" BSTNode : root
+    BSTNode --> "1" JadwalNode : indeks ke
+
+    MLLPemesanan "1" *-- "0..*" UserNode : parent list
+    MLLPemesanan "1" *-- "0..*" PesananNode : relation list
+    PesananNode --> "1" UserNode : pemesan
+    PesananNode --> "1" JadwalNode : jadwal dipesan
+    PesananNode "1" *-- "1..*" PenumpangNode : penumpang
