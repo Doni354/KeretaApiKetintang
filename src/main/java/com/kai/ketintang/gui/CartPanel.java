@@ -81,18 +81,19 @@ public class CartPanel extends BaseKaiPanel {
         int jmlPesanan = 0;
         int jmlTiket = 0;
 
-        if (mllPesan != null && currentUser != null) {
-            PesananNode curr = mllPesan.firstPesanan;
-            while (curr != null) {
-                boolean milikUser = curr.user != null && curr.user.idUser != null && curr.user.idUser.equals(currentUser.idUser);
-                if (milikUser && "BELUM_BAYAR".equalsIgnoreCase(curr.statusBayar)) {
+        if (bookingService != null && mllPesan != null && currentUser != null) {
+            PesananNode[] belumBayar = bookingService.getPesananBelumBayar(mllPesan, currentUser);
+            int i = 0;
+            while (i < belumBayar.length) {
+                PesananNode curr = belumBayar[i];
+                if (curr != null) {
                     jmlPesanan++;
                     jmlTiket = jmlTiket + curr.jumlahTiket;
                     totalNominal = totalNominal + curr.totalHarga;
                     listContainer.add(createPesananCard(curr));
                     listContainer.add(Box.createVerticalStrut(12));
                 }
-                curr = curr.next;
+                i++;
             }
         }
 
