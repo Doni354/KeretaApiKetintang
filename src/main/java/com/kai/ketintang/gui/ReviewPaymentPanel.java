@@ -6,6 +6,7 @@ import com.kai.ketintang.gui.component.AccentCardPanel;
 import com.kai.ketintang.gui.component.BaseKaiPanel;
 import com.kai.ketintang.gui.component.ETicketDialog;
 import com.kai.ketintang.gui.component.KaiButton;
+import com.kai.ketintang.gui.component.KaiDialog;
 import com.kai.ketintang.gui.component.KaiTheme;
 import com.kai.ketintang.gui.component.RoundedCardPanel;
 import com.kai.ketintang.gui.component.StepIndicatorBar;
@@ -379,7 +380,7 @@ public class ReviewPaymentPanel extends BaseKaiPanel {
         }
         String raw = txtNominalBayar.getText() == null ? "" : txtNominalBayar.getText().trim();
         if (raw.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Masukkan nominal uang pembayaran terlebih dahulu.", "Input Kosong", JOptionPane.WARNING_MESSAGE);
+            KaiDialog.showWarning(this, "Input Kosong", "Masukkan nominal uang pembayaran terlebih dahulu.");
             txtNominalBayar.requestFocusInWindow();
             return;
         }
@@ -395,22 +396,20 @@ public class ReviewPaymentPanel extends BaseKaiPanel {
                 }
             } else if (kembalian == -2) {
                 int kurang = activePesanan.totalHarga - uangInput;
-                JOptionPane.showMessageDialog(
+                KaiDialog.showWarning(
                     this,
-                    "Uang pembayaran kurang! Kekurangan: " + KaiTheme.formatRupiah(Math.max(0, kurang)),
                     "Pembayaran Ditolak",
-                    JOptionPane.WARNING_MESSAGE
+                    "Uang pembayaran kurang! Kekurangan: " + KaiTheme.formatRupiah(Math.max(0, kurang))
                 );
             } else {
-                JOptionPane.showMessageDialog(
+                KaiDialog.showError(
                     this,
-                    "Transaksi tidak valid atau pesanan sudah berstatus LUNAS.",
                     "Pembayaran Gagal",
-                    JOptionPane.ERROR_MESSAGE
+                    "Transaksi tidak valid atau pesanan sudah berstatus LUNAS."
                 );
             }
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Nominal harus berupa angka yang valid.", "Input Tidak Valid", JOptionPane.ERROR_MESSAGE);
+            KaiDialog.showError(this, "Input Tidak Valid", "Nominal harus berupa angka yang valid.");
         }
     }
 
@@ -418,11 +417,10 @@ public class ReviewPaymentPanel extends BaseKaiPanel {
         if (activePesanan == null) {
             return;
         }
-        JOptionPane.showMessageDialog(
+        KaiDialog.showInfo(
             this,
-            "Pesanan " + activePesanan.kodeBooking + " disimpan di menu Keranjang dengan status BELUM_BAYAR.\nAnda dapat melanjutkan pembayaran atau membatalkannya kapan saja.",
             "Tersimpan di Keranjang",
-            JOptionPane.INFORMATION_MESSAGE
+            "Pesanan " + activePesanan.kodeBooking + " disimpan di menu Keranjang dengan status BELUM_BAYAR.\nAnda dapat melanjutkan pembayaran atau membatalkannya kapan saja."
         );
         if (reviewActionListener != null) {
             reviewActionListener.onSaveToCart(activePesanan);
@@ -433,24 +431,25 @@ public class ReviewPaymentPanel extends BaseKaiPanel {
         if (activePesanan == null || bookingService == null || mllPesan == null) {
             return;
         }
-        int confirm = JOptionPane.showConfirmDialog(
+        boolean confirm = KaiDialog.showConfirm(
             this,
+            "Konfirmasi Cancel Booking",
             "Yakin ingin membatalkan pesanan " + activePesanan.kodeBooking + "?\nStok sejumlah "
                 + activePesanan.jumlahTiket + " tiket akan dikembalikan ke jadwal.",
-            "Konfirmasi Cancel Booking",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.WARNING_MESSAGE
+            "Ya, Batalkan",
+            "Tidak",
+            true
         );
-        if (confirm == JOptionPane.YES_OPTION) {
+        if (confirm) {
             boolean ok = bookingService.cancelBooking(mllPesan, activePesanan.kodeBooking);
             if (ok) {
-                JOptionPane.showMessageDialog(this, "Booking dibatalkan dan stok tiket telah dikembalikan.", "Berhasil Dibatalkan", JOptionPane.INFORMATION_MESSAGE);
+                KaiDialog.showSuccess(this, "Berhasil Dibatalkan", "Booking dibatalkan dan stok tiket telah dikembalikan ke jadwal.");
                 activePesanan = null;
                 if (reviewActionListener != null) {
                     reviewActionListener.onBookingCancelled();
                 }
             } else {
-                JOptionPane.showMessageDialog(this, "Gagal membatalkan booking.", "Gagal", JOptionPane.ERROR_MESSAGE);
+                KaiDialog.showError(this, "Pembatalan Gagal", "Gagal membatalkan booking.");
             }
         }
     }
@@ -469,8 +468,8 @@ public class ReviewPaymentPanel extends BaseKaiPanel {
             "Pembayaran Berhasil - E-Ticket",
             "PEMBAYARAN LUNAS - E-TICKET KAI JATIM",
             "Jam Perjalanan", jamStr,
-            "KAI000", "Lihat di Tiket Saya",
-            500, 520
+            "Lihat di Tiket Saya",
+            500, 445
         );
         dialog.setVisible(true);
     }

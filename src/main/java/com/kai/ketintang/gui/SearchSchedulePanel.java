@@ -5,6 +5,8 @@ import com.kai.ketintang.datastructure.GraphStasiun;
 import com.kai.ketintang.datastructure.MLLKeretaJadwal;
 import com.kai.ketintang.gui.component.BaseKaiPanel;
 import com.kai.ketintang.gui.component.KaiButton;
+import com.kai.ketintang.gui.component.KaiDatePicker;
+import com.kai.ketintang.gui.component.KaiDialog;
 import com.kai.ketintang.gui.component.KaiTheme;
 import com.kai.ketintang.gui.component.RoundedCardPanel;
 import com.kai.ketintang.gui.component.StepIndicatorBar;
@@ -15,10 +17,7 @@ import com.kai.ketintang.service.ScheduleService;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Date;
 
 public class SearchSchedulePanel extends BaseKaiPanel {
 
@@ -49,14 +48,14 @@ public class SearchSchedulePanel extends BaseKaiPanel {
     private final BSTJadwal bstJadwal;
     private final ScheduleService scheduleService;
     private final SelectionListener selectionListener;
-    private final SimpleDateFormat dateFmt;
 
     private String selectedTipe;
+    private LocalDate tanggalAcuan;
     private final KaiButton btnTipeLokal;
     private final KaiButton btnTipeAntarkota;
     private final JComboBox<StationOption> cbAsal;
     private final JComboBox<StationOption> cbTujuan;
-    private final JSpinner spTanggal;
+    private final KaiDatePicker datePickerTanggal;
     private final JSpinner spJumlah;
     private final JLabel lblResultSummary;
     private final JPanel resultListPanel;
@@ -77,8 +76,8 @@ public class SearchSchedulePanel extends BaseKaiPanel {
         this.scheduleService = scheduleService;
         this.selectionListener = selectionListener;
         this.selectedTipe = "Lokal Jatim";
+        this.tanggalAcuan = LocalDate.now();
         this.hasSearched = false;
-        this.dateFmt = new SimpleDateFormat("yyyy-MM-dd");
 
         // --- Header + Step Indicator + Form Card ---
         JPanel topStack = new JPanel();
@@ -136,22 +135,18 @@ public class SearchSchedulePanel extends BaseKaiPanel {
         btnSwap.setPreferredSize(new Dimension(42, 34));
         btnSwap.addActionListener(e -> tukarStasiun());
 
-        SpinnerDateModel dateModel = new SpinnerDateModel(new Date(), null, null, java.util.Calendar.DAY_OF_MONTH);
-        spTanggal = new JSpinner(dateModel);
-        spTanggal.setEditor(new JSpinner.DateEditor(spTanggal, "yyyy-MM-dd"));
-        spTanggal.setFont(KaiTheme.FONT_BODY);
-        spTanggal.setPreferredSize(new Dimension(130, 34));
+        datePickerTanggal = new KaiDatePicker(tanggalAcuan);
+        datePickerTanggal.setReferenceToday(tanggalAcuan);
+        datePickerTanggal.setDateRange(tanggalAcuan, tanggalAcuan.plusDays(7));
+        datePickerTanggal.setPreferredSize(new Dimension(160, 34));
 
-        KaiButton btnHariIni = new KaiButton("Hari Ini", KaiButton.Style.SUBTLE, 11, 6, 10);
-        btnHariIni.addActionListener(e -> setTanggalSpinner(LocalDate.now()));
-        KaiButton btnBesok = new KaiButton("Besok", KaiButton.Style.SUBTLE, 11, 6, 10);
-        btnBesok.addActionListener(e -> setTanggalSpinner(LocalDate.now().plusDays(1)));
+        KaiButton btnHariIni = new KaiButton("Hari Ini", KaiButton.Style.SUBTLE, 11, 6, 12);
+        btnHariIni.addActionListener(e -> datePickerTanggal.setSelectedDate(tanggalAcuan));
 
         JPanel dateWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         dateWrap.setOpaque(false);
-        dateWrap.add(spTanggal);
+        dateWrap.add(datePickerTanggal);
         dateWrap.add(btnHariIni);
-        dateWrap.add(btnBesok);
 
         spJumlah = new JSpinner(new SpinnerNumberModel(1, 1, 10, 1));
         spJumlah.setFont(KaiTheme.FONT_BODY_BOLD);
@@ -245,7 +240,10 @@ public class SearchSchedulePanel extends BaseKaiPanel {
         if (tanggalIso != null && tanggalIso.trim().length() == 10) {
             try {
                 LocalDate parsed = LocalDate.parse(tanggalIso.trim());
-                setTanggalSpinner(parsed);
+                this.tanggalAcuan = parsed;
+                datePickerTanggal.setReferenceToday(parsed);
+                datePickerTanggal.setDateRange(parsed, parsed.plusDays(7));
+                datePickerTanggal.setSelectedDate(parsed);
             } catch (Exception ignored) {
                 // Abaikan format tanggal tidak valid
             }
@@ -256,11 +254,6 @@ public class SearchSchedulePanel extends BaseKaiPanel {
         if (hasSearched && lastAsal != null && lastTujuan != null && lastTanggal != null) {
             tampilkanHasilPencarian(lastAsal, lastTujuan, lastTanggal, lastJumlah);
         }
-    }
-
-    private void setTanggalSpinner(LocalDate localDate) {
-        Date utilDate = Date.from(localDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
-        spTanggal.setValue(utilDate);
     }
 
     private void muatDropdownStasiun() {
@@ -295,16 +288,15 @@ public class SearchSchedulePanel extends BaseKaiPanel {
         StationOption optAsal = (StationOption) cbAsal.getSelectedItem();
         StationOption optTujuan = (StationOption) cbTujuan.getSelectedItem();
         if (optAsal == null || optTujuan == null) {
-            JOptionPane.showMessageDialog(this, "Daftar stasiun belum tersedia.", "Informasi", JOptionPane.WARNING_MESSAGE);
+            KaiDialog.showWarning(this, "Informasi", "Daftar stasiun belum tersedia.");
             return;
         }
         if (optAsal.kode.equalsIgnoreCase(optTujuan.kode)) {
-            JOptionPane.showMessageDialog(this, "Stasiun keberangkatan dan stasiun tujuan tidak boleh sama.", "Rute Tidak Valid", JOptionPane.WARNING_MESSAGE);
+            KaiDialog.showWarning(this, "Rute Tidak Valid", "Stasiun keberangkatan dan stasiun tujuan tidak boleh sama.");
             return;
         }
 
-        Date dateVal = (Date) spTanggal.getValue();
-        String tanggalStr = dateFmt.format(dateVal);
+        String tanggalStr = datePickerTanggal.getSelectedDateString();
         int jumlah = ((Number) spJumlah.getValue()).intValue();
 
         this.hasSearched = true;

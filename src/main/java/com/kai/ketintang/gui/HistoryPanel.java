@@ -2,12 +2,13 @@ package com.kai.ketintang.gui;
 
 import com.kai.ketintang.datastructure.MLLPemesanan;
 import com.kai.ketintang.gui.component.BaseKaiPanel;
+import com.kai.ketintang.gui.component.ETicketDialog;
 import com.kai.ketintang.gui.component.KaiButton;
+import com.kai.ketintang.gui.component.KaiDialog;
 import com.kai.ketintang.gui.component.KaiTable;
 import com.kai.ketintang.gui.component.KaiTheme;
 import com.kai.ketintang.gui.component.KpiCardPanel;
 import com.kai.ketintang.gui.component.RoundedCardPanel;
-import com.kai.ketintang.model.PenumpangNode;
 import com.kai.ketintang.model.PesananNode;
 import com.kai.ketintang.model.UserNode;
 import com.kai.ketintang.service.BookingService;
@@ -186,35 +187,19 @@ public class HistoryPanel extends BaseKaiPanel {
     private void tampilkanDetailTerpilih() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0 || selectedRow >= barisData.size()) {
-            JOptionPane.showMessageDialog(this, "Pilih salah satu baris transaksi pada tabel terlebih dahulu.", "Informasi", JOptionPane.INFORMATION_MESSAGE);
+            KaiDialog.showInfo(this, "Informasi", "Pilih salah satu baris transaksi pada tabel terlebih dahulu.");
             return;
         }
         PesananNode p = barisData.get(selectedRow);
-        String namaKereta = (p.jadwal != null && p.jadwal.parentKereta != null) ? p.jadwal.parentKereta.namaKereta : "-";
-        StringBuilder sb = new StringBuilder();
-        sb.append("Kode Booking : ").append(p.kodeBooking).append("\n");
-        sb.append("Kereta       : ").append(namaKereta).append("\n");
-        sb.append("Rute         : ").append(p.stasiunNaik).append(" -> ").append(p.stasiunTurun).append("\n");
-        sb.append("Tanggal      : ").append(p.tanggalBerangkat).append("\n");
-        sb.append("Jumlah Tiket : ").append(p.jumlahTiket).append("\n");
-        sb.append("Total Harga  : ").append(KaiTheme.formatRupiah(p.totalHarga)).append("\n");
-        sb.append("Uang Dibayar : ").append(KaiTheme.formatRupiah(p.uangDibayar)).append("\n");
-        sb.append("Kembalian    : ").append(KaiTheme.formatRupiah(p.kembalian)).append("\n");
-        sb.append("Status       : ").append(p.statusBayar).append("\n\n");
-        sb.append("Penumpang:\n");
-
-        PenumpangNode pn = p.firstPenumpang;
-        int no = 1;
-        while (pn != null) {
-            sb.append(no).append(". ").append(pn.namaPenumpang)
-              .append(" - NIK: ").append(pn.nik).append(", HP: ").append(pn.noTelp).append("\n");
-            pn = pn.next;
-            no++;
-        }
-        if (no == 1) {
-            sb.append("- Tidak ada data penumpang");
-        }
-
-        JOptionPane.showMessageDialog(this, sb.toString(), "Detail Transaksi " + p.kodeBooking, JOptionPane.INFORMATION_MESSAGE);
+        String jamBerangkat = p.jadwal != null ? KaiTheme.formatJam(p.jadwal.jamBerangkatMenit) : "-";
+        ETicketDialog dialog = new ETicketDialog(
+            this, p,
+            "Detail Transaksi - " + p.kodeBooking,
+            "DETAIL TRANSAKSI KAI JAWA TIMUR",
+            "Jam Berangkat", jamBerangkat,
+            "Tutup",
+            500, 440
+        );
+        dialog.setVisible(true);
     }
 }

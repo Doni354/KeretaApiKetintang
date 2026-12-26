@@ -5,6 +5,7 @@ import com.kai.ketintang.datastructure.GraphStasiun;
 import com.kai.ketintang.datastructure.MLLKeretaJadwal;
 import com.kai.ketintang.datastructure.MLLPemesanan;
 import com.kai.ketintang.gui.component.KaiButton;
+import com.kai.ketintang.gui.component.KaiDialog;
 import com.kai.ketintang.gui.component.KaiTheme;
 import com.kai.ketintang.gui.component.RoundedCardPanel;
 import com.kai.ketintang.loader.DataLoader;
@@ -44,6 +45,8 @@ public class LoginFrame extends JFrame {
     private final JTextField txtRegUser;
     private final JPasswordField txtRegPass;
     private final JPasswordField txtRegPassConfirm;
+    private JCheckBox chkShowRegPass;
+    private char defaultRegEcho;
     private final JLabel lblRegFeedback;
 
     public LoginFrame(GraphStasiun graph, MLLKeretaJadwal mllKereta,
@@ -61,8 +64,8 @@ public class LoginFrame extends JFrame {
         this.statistikService = statistikService;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(940, 580);
-        setMinimumSize(new Dimension(840, 520));
+        setSize(940, 610);
+        setMinimumSize(new Dimension(840, 550));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
@@ -76,7 +79,7 @@ public class LoginFrame extends JFrame {
         rightPanel.setBorder(new EmptyBorder(24, 30, 24, 30));
 
         RoundedCardPanel authCard = new RoundedCardPanel(new BorderLayout(0, 16), new EmptyBorder(24, 28, 24, 28), 16);
-        authCard.setPreferredSize(new Dimension(430, 480));
+        authCard.setPreferredSize(new Dimension(430, 515));
 
         // Tab Switcher Masuk / Daftar
         JPanel tabRow = new JPanel(new GridLayout(1, 2, 8, 0));
@@ -209,6 +212,18 @@ public class LoginFrame extends JFrame {
         sub.setForeground(KaiTheme.TEXT_MUTED);
         sub.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        defaultRegEcho = txtRegPass.getEchoChar();
+        chkShowRegPass = new JCheckBox("Tampilkan password");
+        chkShowRegPass.setOpaque(false);
+        chkShowRegPass.setFont(KaiTheme.fontPlain(11));
+        chkShowRegPass.setForeground(KaiTheme.TEXT_MUTED);
+        chkShowRegPass.setAlignmentX(Component.LEFT_ALIGNMENT);
+        chkShowRegPass.addActionListener(e -> {
+            char echo = chkShowRegPass.isSelected() ? (char) 0 : defaultRegEcho;
+            txtRegPass.setEchoChar(echo);
+            txtRegPassConfirm.setEchoChar(echo);
+        });
+
         txtRegPassConfirm.addActionListener(e -> prosesRegister());
 
         KaiButton btnDaftar = new KaiButton("Daftar Akun Sekarang", KaiButton.Style.SECONDARY, 13, 10, 16);
@@ -235,6 +250,8 @@ public class LoginFrame extends JFrame {
         panel.add(createLeftLabel("Konfirmasi Password"));
         panel.add(Box.createVerticalStrut(4));
         panel.add(txtRegPassConfirm);
+        panel.add(Box.createVerticalStrut(6));
+        panel.add(chkShowRegPass);
         panel.add(Box.createVerticalStrut(8));
         panel.add(lblRegFeedback);
         panel.add(Box.createVerticalStrut(10));
@@ -250,6 +267,11 @@ public class LoginFrame extends JFrame {
         btnTabRegister.setButtonStyle(!isLogin ? KaiButton.Style.SECONDARY : KaiButton.Style.SUBTLE, 9, 12);
         lblLoginFeedback.setText(" ");
         lblRegFeedback.setText(" ");
+        if (chkShowRegPass != null) {
+            chkShowRegPass.setSelected(false);
+            txtRegPass.setEchoChar(defaultRegEcho);
+            txtRegPassConfirm.setEchoChar(defaultRegEcho);
+        }
     }
 
     private void prosesLogin() {
@@ -319,11 +341,10 @@ public class LoginFrame extends JFrame {
             return;
         }
 
-        JOptionPane.showMessageDialog(
+        KaiDialog.showSuccess(
             this,
-            "Registrasi akun '" + username + "' berhasil!\nSilakan masuk menggunakan username dan password baru Anda.",
             "Registrasi Berhasil",
-            JOptionPane.INFORMATION_MESSAGE
+            "Registrasi akun '" + username + "' berhasil!\nSilakan masuk menggunakan username dan password baru Anda."
         );
 
         txtRegNama.setText("");

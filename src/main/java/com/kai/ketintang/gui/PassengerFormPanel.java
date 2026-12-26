@@ -5,6 +5,7 @@ import com.kai.ketintang.datastructure.MLLPemesanan;
 import com.kai.ketintang.gui.component.AccentCardPanel;
 import com.kai.ketintang.gui.component.BaseKaiPanel;
 import com.kai.ketintang.gui.component.KaiButton;
+import com.kai.ketintang.gui.component.KaiDialog;
 import com.kai.ketintang.gui.component.KaiTheme;
 import com.kai.ketintang.gui.component.RoundedCardPanel;
 import com.kai.ketintang.gui.component.StepIndicatorBar;
@@ -237,7 +238,7 @@ public class PassengerFormPanel extends BaseKaiPanel {
 
     private void prosesLanjutReview() {
         if (selectedJadwal == null || bookingService == null || mllPesan == null || currentUser == null) {
-            JOptionPane.showMessageDialog(this, "Data jadwal atau akun belum lengkap.", "Kesalahan", JOptionPane.ERROR_MESSAGE);
+            KaiDialog.showError(this, "Kesalahan", "Data jadwal atau akun belum lengkap.");
             return;
         }
 
@@ -267,12 +268,12 @@ public class PassengerFormPanel extends BaseKaiPanel {
         }
 
         if (errorMsg != null) {
-            JOptionPane.showMessageDialog(this, errorMsg, "Validasi Data Penumpang", JOptionPane.WARNING_MESSAGE);
+            KaiDialog.showWarning(this, "Validasi Data Penumpang", errorMsg);
             return;
         }
 
         if (!bookingService.validasiDataPenumpang(dataPenumpang)) {
-            JOptionPane.showMessageDialog(this, "Data penumpang tidak valid. Pastikan seluruh kolom terisi.", "Validasi Gagal", JOptionPane.WARNING_MESSAGE);
+            KaiDialog.showWarning(this, "Validasi Gagal", "Data penumpang tidak valid. Pastikan seluruh kolom terisi.");
             return;
         }
 
@@ -282,11 +283,10 @@ public class PassengerFormPanel extends BaseKaiPanel {
         );
 
         if (pesananBaru == null) {
-            JOptionPane.showMessageDialog(
+            KaiDialog.showError(
                 this,
-                "Gagal membuat pesanan. Stok tiket mungkin sudah tidak mencukupi, sisa " + selectedJadwal.stokTiket + " kursi.",
                 "Pemesanan Gagal",
-                JOptionPane.ERROR_MESSAGE
+                "Gagal membuat pesanan. Stok tiket mungkin sudah tidak mencukupi, sisa " + selectedJadwal.stokTiket + " kursi."
             );
             return;
         }

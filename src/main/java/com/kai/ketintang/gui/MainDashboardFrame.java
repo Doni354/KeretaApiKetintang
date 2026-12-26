@@ -7,6 +7,8 @@ import com.kai.ketintang.datastructure.MLLPemesanan;
 import com.kai.ketintang.gui.component.BaseKaiPanel;
 import com.kai.ketintang.gui.component.HeroBannerPanel;
 import com.kai.ketintang.gui.component.KaiButton;
+import com.kai.ketintang.gui.component.KaiDatePicker;
+import com.kai.ketintang.gui.component.KaiDialog;
 import com.kai.ketintang.gui.component.KaiTheme;
 import com.kai.ketintang.gui.component.SidebarPanel;
 import com.kai.ketintang.model.PesananNode;
@@ -19,10 +21,7 @@ import com.kai.ketintang.service.StatistikService;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -286,24 +285,28 @@ public class MainDashboardFrame extends JFrame {
 
     private void tampilkanDialogGantiTanggal() {
         JDialog dialog = new JDialog(this, "Simulasi Tanggal Hari Ini", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(390, 215);
+        dialog.setSize(420, 265);
+        dialog.setResizable(false);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout());
+
+        dialog.add(KaiDialog.createHeaderPanel(
+            "Simulasi Tanggal Hari Ini",
+            "KAI Jawa Timur  \u2022  Atur Tanggal Acuan Sistem"
+        ), BorderLayout.NORTH);
 
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setBackground(KaiTheme.SURFACE_WHITE);
-        body.setBorder(new EmptyBorder(18, 20, 14, 20));
+        body.setBorder(new EmptyBorder(18, 22, 16, 22));
 
-        JLabel lblTitle = new JLabel("Atur Tanggal Simulasi Sistem");
-        lblTitle.setFont(KaiTheme.fontBold(15));
-        lblTitle.setForeground(KaiTheme.KAI_BLUE);
-        lblTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel lblDesc = new JLabel("<html>Digunakan untuk menguji filter Tiket Aktif sesuai tanggal simulasi.</html>");
+        JLabel lblDesc = new JLabel("<html>Digunakan untuk menguji filter Tiket Aktif dan rentang kalender pencarian (H+7) sesuai tanggal simulasi.</html>");
         lblDesc.setFont(KaiTheme.FONT_SMALL);
         lblDesc.setForeground(KaiTheme.TEXT_MUTED);
         lblDesc.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblField = KaiTheme.createFieldLabel("Pilih Tanggal Simulasi:");
+        lblField.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         LocalDate curDate = LocalDate.now();
         try {
@@ -311,33 +314,30 @@ public class MainDashboardFrame extends JFrame {
         } catch (Exception ignored) {
             curDate = LocalDate.now();
         }
-        Date initDate = Date.from(curDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
-        JSpinner spDate = new JSpinner(new SpinnerDateModel(initDate, null, null, java.util.Calendar.DAY_OF_MONTH));
-        spDate.setEditor(new JSpinner.DateEditor(spDate, "yyyy-MM-dd"));
-        spDate.setFont(KaiTheme.fontBold(14));
-        spDate.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        spDate.setAlignmentX(Component.LEFT_ALIGNMENT);
+        KaiDatePicker datePicker = new KaiDatePicker(curDate);
+        datePicker.setDateRange(null, null);
+        datePicker.setReferenceToday(LocalDate.now());
+        datePicker.setPreferredSize(new Dimension(360, 38));
+        datePicker.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        datePicker.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        body.add(lblTitle);
-        body.add(Box.createVerticalStrut(6));
         body.add(lblDesc);
         body.add(Box.createVerticalStrut(12));
-        body.add(spDate);
+        body.add(lblField);
+        body.add(Box.createVerticalStrut(6));
+        body.add(datePicker);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
-        footer.setBackground(KaiTheme.SURFACE_SOFT);
-        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, KaiTheme.BORDER_SOFT));
+        JPanel footer = KaiDialog.createFooterPanel();
 
-        KaiButton btnReset = new KaiButton("Reset Hari Ini", KaiButton.Style.SUBTLE, 12, 6, 12);
+        KaiButton btnReset = new KaiButton("Reset Hari Ini", KaiButton.Style.SUBTLE, 12, 8, 14);
         btnReset.addActionListener(e -> {
             terapkanTanggalSimulasi(LocalDate.now().toString());
             dialog.dispose();
         });
 
-        KaiButton btnSimpan = new KaiButton("Terapkan", KaiButton.Style.PRIMARY, 12, 7, 16);
+        KaiButton btnSimpan = new KaiButton("Terapkan", KaiButton.Style.PRIMARY, 12, 8, 20);
         btnSimpan.addActionListener(e -> {
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-            String tglBaru = sdf.format((Date) spDate.getValue());
+            String tglBaru = datePicker.getSelectedDateString();
             terapkanTanggalSimulasi(tglBaru);
             dialog.dispose();
         });
@@ -347,6 +347,8 @@ public class MainDashboardFrame extends JFrame {
 
         dialog.add(body, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
+        KaiDialog.bindEscapeKey(dialog, dialog::dispose);
+        dialog.getRootPane().setDefaultButton(btnSimpan);
         dialog.setVisible(true);
     }
 
@@ -360,14 +362,15 @@ public class MainDashboardFrame extends JFrame {
     }
 
     private void prosesLogout() {
-        int confirm = JOptionPane.showConfirmDialog(
+        boolean confirm = KaiDialog.showConfirm(
             this,
-            "Yakin ingin keluar dari akun " + (currentUser != null ? currentUser.namaLengkap : "") + "?",
             "Konfirmasi Logout",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.QUESTION_MESSAGE
+            "Yakin ingin keluar dari akun " + (currentUser != null ? currentUser.namaLengkap : "") + "?",
+            "Ya, Keluar",
+            "Batal",
+            false
         );
-        if (confirm == JOptionPane.YES_OPTION) {
+        if (confirm) {
             dispose();
             LoginFrame loginFrame = new LoginFrame(
                 graph, mllKereta, bstJadwal, mllPesan,
