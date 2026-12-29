@@ -160,6 +160,250 @@ firstStasiun
 
 ---
 
+### 2.5 Bedah Kode Baris-per-Baris (Line-by-Line Walkthrough)
+
+Bagian ini membedah **kode Java aslinya baris demi baris** supaya kalian benar-benar paham *apa yang terjadi di memori* saat setiap baris dieksekusi—khususnya bagian tersulit yaitu **BST `deleteRec` (3 kasus)** dan **Graph `hitungEstimasiRute`**.
+
+#### A. Bedah Kode `BSTJadwal.java` — Insert, Search, & **Delete 3 Kasus**
+
+**1. `compareKey` & `insertRec` (Cara menyisipkan node ke kiri / kanan):**
+```java
+private BSTNode insertRec(BSTNode current, JadwalNode jadwal) {
+    BSTNode hasil = current;
+    if (current == null) {
+        hasil = new BSTNode(jadwal); // Base case: ketemu slot kosong -> buat node baru
+    } else {
+        int cmp = compareKey(jadwal.jamBerangkatMenit, jadwal.idJadwal,
+                current.keyJamMenit, current.dataJadwal.idJadwal);
+        if (cmp < 0) {
+            current.left = insertRec(current.left, jadwal);   // Lebih pagi -> belok KIRI
+        } else if (cmp > 0) {
+            current.right = insertRec(current.right, jadwal); // Lebih siang/malam -> belok KANAN
+        }
+        // Jika cmp == 0 (duplikat persis jam + idJadwal), tidak disisipkan ulang
+    }
+    return hasil;
+}
+```
+- **Kenapa `current.left = insertRec(current.left, jadwal)`?** Karena saat `current.left` tadinya `null`, rekursi mengembalikan `new BSTNode(jadwal)`, lalu langsung **disambungkan kembali** ke `current.left`!
+
+**2. `deleteRec` — BEDAH TUNTAS 3 KASUS PENGHAPUSAN BST:**
+```java
+private BSTNode deleteRec(BSTNode current, int jamMenit, String idJadwal) {
+    BSTNode hasil = current;
+    if (current != null) {
+        int cmp = compareKey(jamMenit, idJadwal,
+                current.keyJamMenit, current.dataJadwal.idJadwal);
+        if (cmp < 0) {
+            // Target lebih kecil -> cari & hapus di subtree KIRI
+            current.left = deleteRec(current.left, jamMenit, idJadwal);
+        } else if (cmp > 0) {
+            // Target lebih besar -> cari & hapus di subtree KANAN
+            current.right = deleteRec(current.right, jamMenit, idJadwal);
+        } else {
+            // KETEMU NODE YANG MAU DIHAPUS! (cmp == 0)
+            // --- KASUS 1 (Daun / 0 Anak) & KASUS 2 (1 Anak) ---
+            if (current.left == null) {
+                hasil = current.right; // Kalau daun, right == null -> return null (node terhapus)
+                                       // Kalau punya 1 anak kanan -> anak kanan naik menggantikan current
+            } else if (current.right == null) {
+                hasil = current.left;  // Punya 1 anak kiri -> anak kiri naik menggantikan current
+            } else {
+                // --- KASUS 3 (2 Anak: punya left DAN right) ---
+                // 1) Cari pengganti terbaik: nilai TERKECIL di subtree KANAN (In-Order Successor)
+                BSTNode successor = findMinNode(current.right);
+                // 2) TIMPA isi node current dengan isi successor (node-nya tidak dibuang, cuma datanya diganti!)
+                current.keyJamMenit = successor.keyJamMenit;
+                current.dataJadwal = successor.dataJadwal;
+                // 3) Hapus node successor yang asli (duplikatnya) di subtree kanan
+                current.right = deleteRec(current.right,
+                        successor.keyJamMenit, successor.dataJadwal.idJadwal);
+            }
+        }
+    }
+    return hasil;
+}
+```
+
+**Tracing Nyata 3 Kasus (sesuai `DemoADTTest.java`):**
+Misal pohon awal:
+```text
+             480
+           /     \
+         360     600
+        /   \    /  \
+      300  420 540  720
+             \
+             450
+```
+- **Kasus 1 — Hapus Daun `300`**:
+  - `480` (`300 < 480` → kiri) → `360` (`300 < 360` → kiri) → ketemu `300`.
+  - `300.left == null`, jadi `hasil = 300.right` (yang juga `null`).
+  - `360.left` menerima `null` → node `300` putus & terhapus!
+- **Kasus 2 — Hapus 1 Anak `420`** (punya 1 anak kanan `450`):
+  - `480` → kiri ke `360` → kanan ke `420` (ketemu!).
+  - `420.left == null`, jadi `hasil = 420.right` yaitu node `450`.
+  - `360.right` langsung menerima `450` → node `420` hilang, `450` naik menggantikannya!
+- **Kasus 3 — Hapus 2 Anak `480`** (punya `left = 360` dan `right = 600`):
+  - `480` punya 2 anak → masuk blok `else`!
+  - Langkah 1: `findMinNode(480.right)` jalan dari `600` ke kiri terus → dapat **`540`** (*In-Order Successor*). Kenapa harus terkecil di kanan? Karena `540` dijamin **lebih besar dari semua subtree kiri (`360, 450`)** dan **lebih kecil dari sisa subtree kanan (`600, 720`)**, jadi sifat BST tetap sah!
+  - Langkah 2: Isi root `480` ditimpa menjadi `540` (sekarang sementara ada dua `540`: di root dan di `600.left`).
+  - Langkah 3: Panggil `deleteRec(current.right, 540, ...)` untuk menghapus `540` yang lama di `600.left` (dan karena `540` adalah nilai terkecil, `540` dijamin tidak punya anak kiri → pasti masuk Kasus 1 atau Kasus 2 yang gampang!).
+  - Hasil akhir pohon:
+```text
+             540
+           /     \
+         360     600
+           \        \
+           450      720
+```
+
+**3. `inOrderAllRec` (Kenapa pakai `int[] index = {0}`?):**
+```java
+private void inOrderAllRec(BSTNode node, JadwalNode[] hasil, int[] index) {
+    if (node != null) {
+        inOrderAllRec(node.left, hasil, index);   // 1. Kunjungi semua yg lebih pagi (KIRI)
+        hasil[index[0]] = node.dataJadwal;        // 2. Simpan node saat ini (ROOT)
+        index[0]++;                               // 3. Geser posisi array +1
+        inOrderAllRec(node.right, hasil, index);  // 4. Kunjungi semua yg lebih malam (KANAN)
+    }
+}
+```
+- **Kenapa `int[] index` pakai array isi 1 elemen, bukan `int index` biasa?** Di Java, tipe primitif `int` bersifat *pass-by-value* (perubahannya hilang saat kembali dari rekursi). Dengan array `int[] index = {0}`, perubahannya *pass-by-reference* sehingga counter tetap lanjut tanpa perlu **variabel global**!
+
+---
+
+#### B. Bedah Kode `GraphStasiun.java` — Adjacency List & **Algoritma Rute Loop Line**
+
+**1. `tambahJalur` & `tambahEdgeSatuArah` (Kenapa dipanggil 2 kali?):**
+```java
+public void tambahJalur(String kodeAsal, String kodeTujuan, double jarakKm, int estimasiMenit) {
+    StasiunNode nodeAsal = cariStasiun(kodeAsal);
+    StasiunNode nodeTujuan = cariStasiun(kodeTujuan);
+    if (nodeAsal != null && nodeTujuan != null) {
+        tambahEdgeSatuArah(nodeAsal, nodeTujuan, jarakKm, estimasiMenit); // A -> B
+        tambahEdgeSatuArah(nodeTujuan, nodeAsal, jarakKm, estimasiMenit); // B -> A
+    }
+}
+```
+- Karena rel kereta bisa dilalui dua arah (*undirected graph*), kalau ada rel `SGU <-> WO` (4.5 km, 10 menit), maka `SGU.firstEdge` ditambah edge ke `WO` **dan** `WO.firstEdge` ditambah edge ke `SGU`.
+
+**2. `hitungEstimasiRute(String[] rute, String asal, String tujuan)` — BEDAH 3 TAHAP:**
+Misal kereta `CL Dhoho` punya `rute = ["SB", "SGU", "WO", "MR", "JG", "KTS", ..., "SDA", "WO", "SGU", "SB"]` (perhatikan `WO` muncul di indeks `2` dan indeks `13`!). Penumpang mau naik dari `asal = "WO"` ke `tujuan = "JG"`:
+
+```java
+// TAHAP 1: Cari pasangan (bestAsal -> bestTujuan) dengan jarak lompatan (hop) terdekat
+int bestAsal = -1, bestTujuan = -1, minHop = 999999;
+for (int i = 0; i < rute.length; i++) {
+    if (rute[i].equalsIgnoreCase(asal)) {           // Ketemu stasiun asal di indeks i
+        int j = i + 1;
+        boolean ketemuTujuan = false;
+        while (j < rute.length && !ketemuTujuan) {  // Cari tujuan SETELAH indeks i (tanpa break!)
+            if (rute[j].equalsIgnoreCase(tujuan)) {
+                ketemuTujuan = true;
+                if ((j - i) < minHop) {             // Simpan kalau jumlah segmen lebih pendek
+                    minHop = j - i;
+                    bestAsal = i;
+                    bestTujuan = j;
+                }
+            } else {
+                j++;
+            }
+        }
+    }
+}
+```
+- Pada contoh di atas: `i = 2 ("WO")` ketemu `j = 4 ("JG")`, `hop = 2` → tersimpan `bestAsal = 2, bestTujuan = 4`. Saat `i = 13 ("WO")`, tidak ada `"JG"` setelahnya. Jadi ketemu pasangan paling tepat!
+
+```java
+// TAHAP 2: Hitung offsetMenit (dari stasiun awal kereta rute[0] ke stasiun naik rute[bestAsal])
+int idx = 0;
+while (idx < bestAsal && jalurValid) {
+    StasiunNode sNow = cariStasiun(rute[idx]);
+    EdgeNode edge = cariEdge(sNow, rute[idx + 1]); // Cek apakah rel dari rute[idx] -> rute[idx+1] ada di Graph
+    if (edge != null) {
+        offsetMenit += edge.estimasiMenit;
+        idx++;
+    } else {
+        jalurValid = false; // Ada segmen rel yang putus -> rute tidak valid!
+    }
+}
+```
+- `idx = 0`: `SB -> SGU` (+10 menit)
+- `idx = 1`: `SGU -> WO` (+10 menit) → total `offsetMenit = 20` menit. Artinya kalau kereta berangkat dari `SB` jam `05:00`, kereta baru tiba & berangkat dari `WO` jam **`05:20`**!
+
+```java
+// TAHAP 3: Hitung durasiMenit & totalJarak (dari stasiun naik bestAsal ke stasiun tujuan bestTujuan)
+int idx2 = bestAsal;
+while (idx2 < bestTujuan && jalurValid) {
+    StasiunNode sNow = cariStasiun(rute[idx2]);
+    EdgeNode edge = cariEdge(sNow, rute[idx2 + 1]);
+    if (edge != null) {
+        durasiMenit += edge.estimasiMenit;
+        totalJarak += edge.jarakKm;
+        idx2++;
+    } else {
+        jalurValid = false;
+    }
+}
+```
+- `idx2 = 2`: `WO -> MR` (+55 menit, +49 km)
+- `idx2 = 3`: `MR -> JG` (+30 menit, +24 km) → total `durasiMenit = 85` menit (`1j 25m`), `totalJarak = 73 km`.
+- Dikembalikan sebagai `int[3] = {offsetMenit, durasiMenit, jarakKmBulat}` = `{20, 85, 73}` ke `ScheduleService.hitungDetailPerjalanan()`.
+
+---
+
+#### C. Bedah Kode `MLLKeretaJadwal.java` (MLL-00) & `MLLPemesanan.java` (MLL-02)
+
+**1. Pola Hapus Node di Linked List tanpa `break` (`hapusKereta` / `hapusPesanan`):**
+```java
+KeretaNode curr = this.firstKereta;
+KeretaNode prev = null;
+boolean ketemu = false;
+while (curr != null && !ketemu) {        // Berhenti otomatis saat ketemu == true (tanpa break!)
+    if (curr.kodeKereta.equalsIgnoreCase(kodeKereta)) {
+        ketemu = true;
+    } else {
+        prev = curr;                     // Simpan node sebelumnya
+        curr = curr.next;                // Maju ke node berikutnya
+    }
+}
+if (ketemu) {
+    curr.firstJadwal = null;             // Lepas semua child milik kereta ini
+    if (prev == null) {
+        this.firstKereta = curr.next;    // Yang dihapus adalah node PERTAMA (head)
+    } else {
+        prev.next = curr.next;           // Yang dihapus di TENGAH atau AKHIR -> lompati curr
+    }
+}
+```
+- **Ingat 2 kondisi hapus:**
+  - `prev == null` → target adalah elemen pertama (`head`), jadi cukup geser `first = curr.next`.
+  - `prev != null` → target di tengah/akhir, jadi sambungkan `prev.next = curr.next`.
+
+**2. Kenapa `MLLPemesanan.hapusUser(idUser)` punya 2 loop?**
+```java
+// Loop 1: Hapus SEMUA PesananNode milik idUser di firstPesanan terlebih dahulu
+// (Jika tidak, akan ada PesananNode yatim yang pointer .user-nya menunjuk ke user yang sudah dihapus!)
+while (pCurr != null) {
+    if (pCurr.user != null && pCurr.user.idUser.equalsIgnoreCase(idUser)) {
+        if (pPrev == null) {
+            this.firstPesanan = pCurr.next;
+            pCurr = this.firstPesanan;   // pPrev tetap null karena head baru saja digeser
+        } else {
+            pPrev.next = pCurr.next;
+            pCurr = pPrev.next;          // pPrev tetap di posisinya, pCurr maju ke elemen setelah yg dihapus
+        }
+    } else {
+        pPrev = pCurr;
+        pCurr = pCurr.next;
+    }
+}
+// Loop 2: Baru hapus UserNode dari firstUser menggunakan pola curr/prev standar
+```
+
+---
+
 ## 3. Peta Tracing Cepat: Dari Klik GUI → Service → ADT
 
 Gunakan tabel ini jika asprak bertanya *"Kalau tombol X diklik, kode mana yang dieksekusi?"*:
